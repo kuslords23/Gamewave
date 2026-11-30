@@ -18,7 +18,7 @@ async function getUserContext(request: NextRequest): Promise<{ db: SupabaseClien
     global: { headers: { Authorization: "Bearer " + token } },
   });
   const { data, error } = await db.auth.getUser(token);
-  if (error || !data.user || data.user.is_anonymous) throw new Error("Your signed-in session is invalid or expired.");
+  if (error || !data.user || (data.user as User & { is_anonymous?: boolean }).is_anonymous) throw new Error("Your signed-in session is invalid or expired.");
   return { db, user: data.user };
 }
 
