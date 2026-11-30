@@ -21,7 +21,7 @@ function buildCommentTree(items: ScnComment[]): ThreadComment[] {
   return roots;
 }
 
-const POST_COLUMNS = 'id,post_type,user_id,user_name,user_avatar,title,description,content,hashtags,media_url,media_mime,link_url,link_platform,cover_url,likes,comments_count,reposts,created_at,sound_title,sound_artist,quoted_post_id';
+const POST_COLUMNS = 'id,post_type,user_id,user_name,user_avatar,title,description,content,hashtags,media_url,media_mime,link_url,link_platform,cover_url,likes,comments_count,reposts,created_at,sound_title,sound_artist,quoted_post_id,source_app,source_content_id,source_content_type,source_label,source_url,source_metadata';
 
 function Avatar({ name, src }: { name: string; src?: string | null }) {
   return <span className="post-avatar">{src && (/^https?:|^\//.test(src)) ? <img src={src} alt="" /> : src || name.slice(0, 1).toUpperCase()}</span>;
@@ -159,6 +159,7 @@ export default function PostDetailPage() {
           : post && <>
             <article className="post-detail-card">
               <div className="post-detail-author"><Avatar name={post.user_name} src={post.user_avatar}/><div><b><a href={'/member/'+post.user_id}>{post.user_name}</a></b><small>{new Date(post.created_at).toLocaleString()} · {post.post_type.replace('_', ' ')}</small></div></div>
+              {post.source_app==='kus-sports'&&<div className="gw-sports-origin"><span>SPORTS</span><b>{post.source_label||'KUS Sports'}</b>{post.source_url&&<a href={post.source_url} target="_blank" rel="noreferrer">Original source ↗</a>}</div>}
               {post.title && <h1>{post.title}</h1>}
               {post.content && <div className="post-detail-copy"><FeedPostText text={post.content}/></div>}{post.quoted_post_id && <QuotedPostPreview postId={post.quoted_post_id}/>}
               {mediaKind === 'image' && post.media_url && <img className="post-detail-media" src={post.media_url} alt={post.content || 'Post image'}/>}
