@@ -55,7 +55,7 @@ export async function POST(request: NextRequest) {
     const league = clean(body.league, 120);
     const publisher = clean(body.publisher, 120);
 
-    if (!sourceContentId || !/^[a-zA-Z0-9:_./-]+$/.test(sourceContentId)) throw new Error("A stable sports content reference is required.");
+    if (!sourceContentId) throw new Error("A stable sports content reference is required.");
     if (!allowedTypes.has(sourceContentType)) throw new Error("This sports content type cannot be shared.");
     if (!title) throw new Error("Add a title before sharing.");
     if (!caption && !summary && !sourceUrl) throw new Error("Add a caption, summary or source link.");
