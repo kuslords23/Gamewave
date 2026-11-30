@@ -186,3 +186,10 @@ html[data-theme="dark"] body{background:#171116;color:#f7edf0}
  .gw-post-menu{position:fixed;top:auto;right:12px;bottom:calc(78px + env(safe-area-inset-bottom));width:min(300px,calc(100vw - 24px));max-width:none;max-height:min(62vh,460px);border-radius:18px;padding:9px;box-shadow:0 22px 64px rgba(0,0,0,.28)}
  .gw-post-menu button{min-height:48px;font-size:14px;padding:12px}
 }
+
+/* KUS Sports origin attribution inside the native KUS Post feed. */
+.gw-sports-origin{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:2px 0 12px;padding:8px 10px;border:1px solid var(--gw-line);border-radius:11px;background:var(--gw-soft);font-size:11px;color:var(--gw-muted)}
+.gw-sports-origin>span{padding:3px 6px;border-radius:5px;background:rgba(21,145,127,.14);color:#168b7a;font-size:9px;font-weight:900;letter-spacing:.08em}
+.gw-sports-origin>b{color:var(--gw-text);font-weight:750}
+.gw-sports-origin>a{margin-left:auto;color:var(--gw-wine-2);font-weight:750;text-decoration:none}
+.gw-app.theme-dark .gw-sports-origin>a{color:#e7c982}
