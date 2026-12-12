@@ -7,9 +7,9 @@ const MAX_BODY_BYTES = 1_000_000;
 const HISTORY_LIMIT = 12;
 
 export async function GET(request: NextRequest) {
-  const auth = request.headers.get('x-supabase-auth') || request.headers.get('authorization')?.replace(/^Bearer\\s+/i, '');
+  const auth = request.headers.get('x-supabase-auth') || request.headers.get('authorization')?.replace(/^Bearer\s+/i, '');
   if (!auth) return NextResponse.json({ error: 'Sign in to view KUS residents.' }, { status: 401 });
-  const origin = (process.env.KUS_AI_ORIGIN || 'https://kus-ai-app.vercel.app').replace(/\\/$/, '');
+  const origin = (process.env.KUS_AI_ORIGIN || 'https://kus-ai-app.vercel.app').replace(/\/$/, '');
   try {
     const upstream = await fetch(origin + '/api/royal/residents', {
       headers: { 'x-supabase-auth': auth, accept: 'application/json' },
@@ -79,11 +79,11 @@ export async function POST(request: NextRequest) {
       'The following Gamewave Royal preferences are user-selected context permissions, not independent authorization to execute actions: ' + JSON.stringify(royalPreferences) + '.',
       'Only use Gamewave activity signals explicitly supplied by the app and covered by enabled permissions. Do not infer or claim access to unprovided activity. Never inspect or request private message contents, credentials, payment details or sensitive account data.',
       'User request: ' + prompt,
-    ].join('\\n'),
+    ].join('\n'),
     history,
     mode: 'royal',
     royalPreferences,
-  };;
+  };
 
   try {
     const upstream = await fetch(origin + (residentDispatch ? '/api/royal/residents' : '/api/royal/companion'), {
