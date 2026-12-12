@@ -6,6 +6,23 @@ export const dynamic = 'force-dynamic';
 const MAX_BODY_BYTES = 1_000_000;
 const HISTORY_LIMIT = 12;
 
+export async function GET(request: NextRequest) {
+  const auth = request.headers.get('x-supabase-auth') || request.headers.get('authorization')?.replace(/^Bearer\\s+/i, '');
+  if (!auth) return NextResponse.json({ error: 'Sign in to view KUS residents.' }, { status: 401 });
+  const origin = (process.env.KUS_AI_ORIGIN || 'https://kus-ai-app.vercel.app').replace(/\\/$/, '');
+  try {
+    const upstream = await fetch(origin + '/api/royal/residents', {
+      headers: { 'x-supabase-auth': auth, accept: 'application/json' },
+      cache: 'no-store',
+      signal: request.signal,
+    });
+    const payload = await upstream.json().catch(() => ({}));
+    return NextResponse.json(payload, { status: upstream.status, headers: { 'Cache-Control': 'private, no-store' } });
+  } catch {
+    return NextResponse.json({ error: 'The resident directory is temporarily unavailable.' }, { status: 502 });
+  }
+}
+
 export async function POST(request: NextRequest) {
   const auth = request.headers.get('x-supabase-auth') || request.headers.get('authorization')?.replace(/^Bearer\s+/i, '');
   if (!auth) return NextResponse.json({ error: 'Sign in to speak with Royal.' }, { status: 401 });
@@ -37,7 +54,21 @@ export async function POST(request: NextRequest) {
     allowContentManagement: requested.allowContentManagement === true,
   };
 
-  const forwarded = {
+  const residentId = typeof body?.residentId === 'string' ? body.residentId : '';
+  const residentDispatch = residentId.length > 0;
+  const forwarded = residentDispatch ? {
+    applicationId: 'gamewave',
+    residentId,
+    conversationId,
+    prompt,
+    history,
+    taskContext: JSON.stringify({
+      application: 'Gamewave / SCN Post',
+      royalPreferences,
+      rule: 'Use only app activity signals explicitly supplied by the app and covered by enabled permissions. Never inspect private message contents, credentials, payment details or sensitive account data.',
+    }),
+    memorySharingEnabled: false,
+  } : {
     companionId: 'hub',
     conversationId,
     prompt: [
@@ -48,14 +79,14 @@ export async function POST(request: NextRequest) {
       'The following Gamewave Royal preferences are user-selected context permissions, not independent authorization to execute actions: ' + JSON.stringify(royalPreferences) + '.',
       'Only use Gamewave activity signals explicitly supplied by the app and covered by enabled permissions. Do not infer or claim access to unprovided activity. Never inspect or request private message contents, credentials, payment details or sensitive account data.',
       'User request: ' + prompt,
-    ].join('\n'),
+    ].join('\\n'),
     history,
     mode: 'royal',
     royalPreferences,
-  };
+  };;
 
   try {
-    const upstream = await fetch(origin + '/api/royal/companion', {
+    const upstream = await fetch(origin + (residentDispatch ? '/api/royal/residents' : '/api/royal/companion'), {
       method: 'POST',
       headers: {
         'content-type': 'application/json',
