@@ -18,6 +18,7 @@ type Person = { id: string; name: string; username: string; avatar: string };
 type ChatMessage = { id: string; conversation_id: string; sender_id: string | null; content: string | null; message: string | null; created_at: string };
 type Notice = { id: string; title: string; body: string | null; category: string | null; read: boolean; created_at: string; metadata?: Record<string, unknown> };
 type RoyalTurn = { role: 'user' | 'assistant'; content: string };
+type RoyalResidentCard = { id: string; name: string; tagline: string; description: string; expertise: string[]; reasoningStrengths: string[]; emotionalStrengths: string[]; archetype: string | null };
 type Community = { id: string; name: string; description: string; privacy: 'public' | 'private'; invite_code: string; conversation_id: string; created_at: string; space_type?: 'group' | 'community' };
 
 const tabs: { id: FeatureTab; label: string; icon: typeof Users }[] = [
@@ -70,6 +71,8 @@ export default function ScnPostFeatures({ activeTab, onTabChange, onClose, user,
   const [royalStreaming, setRoyalStreaming] = useState('');
   const [royalBusy, setRoyalBusy] = useState(false);
   const [royalError, setRoyalError] = useState('');
+  const [residentRoster, setResidentRoster] = useState<RoyalResidentCard[]>([]);
+  const [selectedResident, setSelectedResident] = useState('none');
   const royalAbort = useRef<AbortController | null>(null);
   const [communities, setCommunities] = useState<Community[]>([]);
   const [communityMembers, setCommunityMembers] = useState<Set<string>>(new Set());
@@ -366,6 +369,28 @@ export default function ScnPostFeatures({ activeTab, onTabChange, onClose, user,
     return () => observer.disconnect();
   }, [activeTab, visibleReels, appPreferences.autoplayReels]);
 
+  useEffect(() => {
+    if (activeTab !== 'royal' || !supabase) return;
+    let active = true;
+    const loadResidents = async () => {
+      try {
+        const session = await supabase.auth.getSession();
+        const token = session.data.session?.access_token;
+        if (session.error || !token) return;
+        const response = await fetch('/api/royal/companion', {
+          headers: { 'x-supabase-auth': token, Accept: 'application/json' },
+          cache: 'no-store',
+        });
+        const payload = await response.json().catch(() => ({}));
+        if (response.ok && active) setResidentRoster(Array.isArray(payload.residents) ? payload.residents : []);
+      } catch {
+        if (active) setResidentRoster([]);
+      }
+    };
+    void loadResidents();
+    return () => { active = false; };
+  }, [activeTab]);
+
   const sharePost = async (post: ScnPost) => {
     const url = window.location.origin + '/?post=' + post.id;
     try { if (navigator.share) await navigator.share({ title: 'SCN Post', text: post.content || 'See this post', url }); else { await navigator.clipboard.writeText(url); toast.success('Link copied'); } }
@@ -387,10 +412,17 @@ export default function ScnPostFeatures({ activeTab, onTabChange, onClose, user,
       const session = await supabase.auth.getSession();
       const token = session.data.session?.access_token;
       if (session.error || !token) throw new Error('Your SCN session has expired. Sign in again.');
+      const residentSelected = selectedResident !== 'none';
       const response = await fetch('/api/royal/companion', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'x-supabase-auth': token, 'Accept': 'text/event-stream, application/json' },
-        body: JSON.stringify({ conversationId: 'scn-post', prompt, history: royalTurns.slice(-12), mode: 'royal', royalPreferences }),
+        body: JSON.stringify(residentSelected ? {
+          conversationId: 'gamewave:' + selectedResident,
+          prompt,
+          history: royalTurns.slice(-12),
+          residentId: selectedResident,
+          royalPreferences,
+        } : { conversationId: 'scn-post', prompt, history: royalTurns.slice(-12), mode: 'royal', royalPreferences }),
         signal: controller.signal,
       });
       if (!response.ok) {
@@ -448,6 +480,14 @@ export default function ScnPostFeatures({ activeTab, onTabChange, onClose, user,
   const renderBody = () => {
     if (activeTab === 'royal') return <section className="scnf-panel scnf-royal-panel">
       <div className="scnf-panel-head"><div><span className="scnf-kicker">SHARED KUS INTELLIGENCE</span><h2>Royal</h2><p>Your SCN Post companion, connected to the shared Royal runtime.</p></div><span className="scnf-royal-status"><i/> KUS Core · Guardian boundaries</span></div>
+      <div className="scnf-royal-resident-picker">
+        <label htmlFor="gamewave-royal-resident">Talk to a resident</label>
+        <select id="gamewave-royal-resident" value={selectedResident} disabled={royalBusy} onChange={(event) => { setSelectedResident(event.target.value); setRoyalTurns([]); setRoyalError(''); }}>
+          <option value="none">Royal (default)</option>
+          {residentRoster.map((resident) => <option key={resident.id} value={resident.id}>{resident.name} · {resident.tagline}</option>)}
+        </select>
+        {selectedResident !== 'none' ? <small>Resident memory sharing is off for this app.</small> : null}
+      </div>
       <div className="scnf-royal-welcome"><span className="scnf-royal-mark">♛</span><div><b>What are we building today?</b><p>Ask Royal to help with social strategy, creator workflows, content ideas, community discovery or your next post.</p></div></div>
       {royalTurns.length === 0 && <div className="scnf-royal-starters">{['Help me plan a week of posts for my audience','Turn this idea into a strong social post','How can I grow a creator community on SCN?'].map(item => <button key={item} onClick={() => setRoyalPrompt(item)}>{item}</button>)}</div>}
       <div className="scnf-royal-transcript">{royalTurns.map((turn, index) => <article key={index} className={'scnf-royal-turn '+turn.role}><small>{turn.role === 'assistant' ? '♛ Royal' : 'You'}</small><p>{turn.content}</p></article>)}{royalStreaming && <article className="scnf-royal-turn assistant"><small>♛ Royal · responding</small><p>{royalStreaming}</p></article>}{royalError && <div className="scnf-royal-error">{royalError}</div>}</div>
