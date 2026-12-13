@@ -9,7 +9,7 @@ const HISTORY_LIMIT = 12;
 export async function GET(request: NextRequest) {
   const auth = request.headers.get('x-supabase-auth') || request.headers.get('authorization')?.replace(/^Bearer\s+/i, '');
   if (!auth) return NextResponse.json({ error: 'Sign in to view KUS residents.' }, { status: 401 });
-  const origin = (process.env.KUS_AI_ORIGIN || 'https://ai.kus-app.com').replace(/\/$/, '');
+  const origin = (process.env.KUS_AI_ORIGIN || 'https://kus-ai-app.vercel.app').replace(/\/$/, '');
   try {
     const upstream = await fetch(origin + '/api/royal/residents', {
       headers: { 'x-supabase-auth': auth, accept: 'application/json' },
@@ -18,10 +18,8 @@ export async function GET(request: NextRequest) {
     });
     const payload = await upstream.json().catch(() => ({}));
     return NextResponse.json(payload, { status: upstream.status, headers: { 'Cache-Control': 'private, no-store' } });
-  } catch (error) {
-    const detail = error instanceof Error ? error.message : 'Unknown upstream error.';
-    console.error('[Gamewave Royal] Resident directory request failed:', detail);
-    return NextResponse.json({ error: 'The resident directory request failed.', detail }, { status: 502 });
+  } catch {
+    return NextResponse.json({ error: 'The resident directory is temporarily unavailable.' }, { status: 502 });
   }
 }
 
@@ -44,7 +42,7 @@ export async function POST(request: NextRequest) {
     return [{ role: row.role, content: row.content.slice(0, 12_000) }];
   }) : [];
 
-  const origin = (process.env.KUS_AI_ORIGIN || 'https://ai.kus-app.com').replace(/\/$/, '');
+  const origin = (process.env.KUS_AI_ORIGIN || 'https://kus-ai-app.vercel.app').replace(/\/$/, '');
   const conversationId = typeof body?.conversationId === 'string' ? body.conversationId.slice(0, 120) : 'scn-post';
   const requested = body?.royalPreferences && typeof body.royalPreferences === 'object' ? body.royalPreferences as Record<string, unknown> : {};
   const royalPreferences = {
@@ -106,9 +104,7 @@ export async function POST(request: NextRequest) {
     }
     headers.set('cache-control', 'no-store');
     return new Response(upstream.body, { status: upstream.status, headers });
-  } catch (error) {
-    const detail = error instanceof Error ? error.message : 'Unknown upstream error.';
-    console.error('[Gamewave Royal] Companion request failed:', detail);
-    return NextResponse.json({ error: 'The shared Royal gateway request failed.', detail }, { status: 502 });
+  } catch {
+    return NextResponse.json({ error: 'The shared Royal gateway is temporarily unavailable.' }, { status: 502 });
   }
 }
