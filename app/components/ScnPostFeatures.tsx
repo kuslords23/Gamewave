@@ -377,7 +377,7 @@ export default function ScnPostFeatures({ activeTab, onTabChange, onClose, user,
       try {
         const session = await client.auth.getSession();
         const token = session.data.session?.access_token;
-        if (session.error || !token) return;
+        if (session.error || !token) throw new Error('Your SCN session is unavailable. Sign in again to load residents.');
         const response = await fetch('/api/royal/companion', {
           headers: { 'x-supabase-auth': token, Accept: 'application/json' },
           cache: 'no-store',
