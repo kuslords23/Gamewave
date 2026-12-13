@@ -370,11 +370,12 @@ export default function ScnPostFeatures({ activeTab, onTabChange, onClose, user,
   }, [activeTab, visibleReels, appPreferences.autoplayReels]);
 
   useEffect(() => {
-    if (activeTab !== 'royal' || !supabase) return;
+    const client = supabase;
+    if (activeTab !== 'royal' || !client) return;
     let active = true;
     const loadResidents = async () => {
       try {
-        const session = await supabase.auth.getSession();
+        const session = await client.auth.getSession();
         const token = session.data.session?.access_token;
         if (session.error || !token) return;
         const response = await fetch('/api/royal/companion', {
