@@ -377,22 +377,15 @@ export default function ScnPostFeatures({ activeTab, onTabChange, onClose, user,
       try {
         const session = await client.auth.getSession();
         const token = session.data.session?.access_token;
-        if (session.error || !token) throw new Error('Your SCN session is unavailable. Sign in again to load residents.');
+        if (session.error || !token) return;
         const response = await fetch('/api/royal/companion', {
           headers: { 'x-supabase-auth': token, Accept: 'application/json' },
           cache: 'no-store',
         });
-        const payload = await response.json().catch(() => ({})) as { residents?: RoyalResidentCard[]; error?: string; detail?: string };
-        if (!response.ok) throw new Error(payload.detail || payload.error || 'Resident directory returned HTTP ' + response.status + '.');
-        if (active) {
-          setResidentRoster(Array.isArray(payload.residents) ? payload.residents : []);
-          setRoyalError('');
-        }
-      } catch (error) {
-        if (active) {
-          setResidentRoster([]);
-          setRoyalError(error instanceof Error ? 'Could not load residents: ' + error.message : 'Could not load the resident directory.');
-        }
+        const payload = await response.json().catch(() => ({}));
+        if (response.ok && active) setResidentRoster(Array.isArray(payload.residents) ? payload.residents : []);
+      } catch {
+        if (active) setResidentRoster([]);
       }
     };
     void loadResidents();
