@@ -382,10 +382,17 @@ export default function ScnPostFeatures({ activeTab, onTabChange, onClose, user,
           headers: { 'x-supabase-auth': token, Accept: 'application/json' },
           cache: 'no-store',
         });
-        const payload = await response.json().catch(() => ({}));
-        if (response.ok && active) setResidentRoster(Array.isArray(payload.residents) ? payload.residents : []);
-      } catch {
-        if (active) setResidentRoster([]);
+        const payload = await response.json().catch(() => ({})) as { residents?: RoyalResidentCard[]; error?: string; detail?: string };
+        if (!response.ok) throw new Error(payload.detail || payload.error || 'Resident directory returned HTTP ' + response.status + '.');
+        if (active) {
+          setResidentRoster(Array.isArray(payload.residents) ? payload.residents : []);
+          setRoyalError('');
+        }
+      } catch (error) {
+        if (active) {
+          setResidentRoster([]);
+          setRoyalError(error instanceof Error ? 'Could not load residents: ' + error.message : 'Could not load the resident directory.');
+        }
       }
     };
     void loadResidents();
